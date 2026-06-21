@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Perfil - PET Center</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+            colors: {
+                'champagne': '#F7E7CE',
+                'champagne-light': '#FCF5E8',
+                'gold': '#D4AF37',
+                'gold-dark': '#B4941F',
+                'black-premium': '#1A1A1A',
+                'gray-soft': '#F5F5F7',
+            },
+            fontFamily: {
+                'serif': ['"Playfair Display"', 'serif'],
+                'sans': ['"Lato"', 'sans-serif'],
+            },
+            boxShadow: {
+                'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+                'glow': '0 0 15px rgba(212, 175, 55, 0.3)',
+                'modal': '0 20px 60px rgba(0,0,0,0.3)',
+            }
+            }
+        }
+    }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.75); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.3); }
+        .transition-all-custom { transition: all 0.3s ease-in-out; }
+        .form-input {
+            width: 100%; padding: 0.75rem 1rem; border: 1px solid #e5e7eb; border-radius: 12px;
+            font-size: 0.95rem; transition: border 0.2s, box-shadow 0.2s; background: white;
+        }
+        .form-input:focus { outline: none; border-color: #D4AF37; box-shadow: 0 0 0 3px rgba(212,175,55,0.15); }
+        .btn-gold {
+            background: linear-gradient(135deg, #D4AF37, #B4941F); color: white; font-weight: 700;
+            padding: 0.75rem 2rem; border-radius: 9999px; transition: all 0.3s; border: none; cursor: pointer;
+        }
+        .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(212,175,55,0.4); }
+        .btn-gold:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px);
+            z-index: 1000; display: none; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-content {
+            background: rgba(255,255,255,0.95); backdrop-filter: blur(20px); border-radius: 24px;
+            box-shadow: var(--tw-shadow-modal); border: 1px solid rgba(255,255,255,0.5);
+            max-width: 440px; width: 90%; padding: 2rem; position: relative;
+            transform: scale(0.95) translateY(10px); transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); }
+        .modal-close { position: absolute; top: 1rem; right: 1rem; background: none; border: none; font-size: 1.5rem; color: #666; cursor: pointer; }
+        .modal-close:hover { color: #000; }
+    </style>
+</head>
+<body class="bg-gray-soft font-sans text-black-premium antialiased">
+
+    <!-- Header -->
+    <header class="fixed w-full z-50 top-0 transition-all duration-300" id="main-header">
+        <div class="glass shadow-glass">
+            <div class="container mx-auto px-3 md:px-4 py-3 flex justify-between items-center">
+                <a href="/" class="flex items-center gap-2">
+                    <i class="fa-solid fa-paw text-gold text-2xl"></i>
+                    <h1 class="font-[Great_Vibes] text-4xl font-bold text-black-premium leading-none">PET Center</h1>
+                </a>
+                <nav class="hidden md:flex gap-8 items-center">
+                    <a href="/" class="text-black-premium hover:text-gold transition-colors font-medium">Inicio</a>
+                    <button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-full text-sm font-bold transition-all">
+                        <i class="fa-solid fa-sign-out-alt mr-2"></i>Cerrar Sesión
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div class="h-16"></div>
+
+    <!-- Contenido principal -->
+    <div class="container mx-auto px-3 md:px-4 py-8 max-w-4xl" id="profileContent">
+        <!-- Spinner de carga -->
+        <div id="loadingSpinner" class="text-center py-20">
+            <i class="fa-solid fa-spinner fa-spin text-gold text-4xl"></i>
+            <p class="text-gray-500 mt-4">Cargando perfil...</p>
+        </div>
+    </div>
+
+    <!-- Modal para agregar mascota -->
+    <div id="petModal" class="modal-overlay">
+        <div class="modal-content">
+            <button onclick="closePetModal()" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 bg-gold/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-paw text-gold text-2xl"></i>
+                </div>
+                <h3 class="font-serif text-2xl font-bold">Agregar Mascota</h3>
+            </div>
+            <form id="petForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Nombre *</label>
+                    <input type="text" id="petName" required placeholder="Ej: Firulais" class="form-input">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Tipo *</label>
+                    <select id="petType" required class="form-input">
+                        <option value="" disabled selected>Seleccioná un tipo</option>
+                        <option value="perro">Perro</option>
+                        <option value="gato">Gato</option>
+                        <option value="conejo">Conejo</option>
+                        <option value="ave">Ave</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Raza</label>
+                    <input type="text" id="petBreed" placeholder="Ej: Golden Retriever" class="form-input">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Peso (kg)</label>
+                        <input type="number" id="petWeight" step="0.1" placeholder="0" class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Edad (años)</label>
+                        <input type="number" id="petAge" placeholder="0" class="form-input">
+                    </div>
+                </div>
+                <p id="petError" class="error-msg text-red-500 text-sm hidden"></p>
+                <button type="submit" class="btn-gold w-full">
+                    <i class="fa-solid fa-plus mr-2"></i> Agregar Mascota
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para agregar/editar promoción -->
+    <div id="promoModal" class="modal-overlay">
+        <div class="modal-content">
+            <button onclick="closePromoModal()" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 bg-gold/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-tag text-gold text-2xl"></i>
+                </div>
+                <h3 class="font-serif text-2xl font-bold" id="promoModalTitle">Agregar Promoción</h3>
+            </div>
+            <form id="promoForm" class="space-y-4">
+                <input type="hidden" id="promoEditId" value="">
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Nombre de la Promoción *</label>
+                    <input type="text" id="promoName" required placeholder="Ej: 20% OFF en baño" class="form-input">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Descripción</label>
+                    <textarea id="promoDescription" rows="3" placeholder="Describí la promoción..." class="form-input"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Precio ($)</label>
+                    <input type="number" id="promoPrice" step="0.01" placeholder="0.00" class="form-input">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">URL de la Imagen</label>
+                    <input type="text" id="promoImage" placeholder="https://ejemplo.com/imagen.jpg" class="form-input">
+                </div>
+                <p id="promoError" class="error-msg text-red-500 text-sm hidden"></p>
+                <button type="submit" class="btn-gold w-full" id="promoSubmitBtn">
+                    <i class="fa-solid fa-plus mr-2"></i> Agregar Promoción
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para agregar/editar servicio -->
+    <div id="serviceModal" class="modal-overlay">
+        <div class="modal-content">
+            <button onclick="closeServiceModal()" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="text-center mb-6">
+                <div class="w-14 h-14 bg-gold/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                    <i class="fa-solid fa-concierge-bell text-gold text-2xl"></i>
+                </div>
+                <h3 class="font-serif text-2xl font-bold" id="serviceModalTitle">Agregar Servicio</h3>
+            </div>
+            <form id="serviceForm" class="space-y-4">
+                <input type="hidden" id="serviceEditId" value="">
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Nombre del Servicio *</label>
+                    <input type="text" id="serviceName" required placeholder="Ej: Baño premium" class="form-input">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Categoría</label>
+                    <input type="text" id="serviceCategory" placeholder="Ej: Peluquería" class="form-input">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Descripción</label>
+                    <textarea id="serviceDescription" rows="3" placeholder="Describí el servicio..." class="form-input"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">Precio ($)</label>
+                    <input type="number" id="servicePrice" step="0.01" placeholder="0.00" class="form-input">
+                </div>
+                <p id="serviceError" class="error-msg text-red-500 text-sm hidden"></p>
+                <button type="submit" class="btn-gold w-full" id="serviceSubmitBtn">
+                    <i class="fa-solid fa-plus mr-2"></i> Agregar Servicio
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- MODAL DE CONFIRMACIÓN GENÉRICO (para toda la app) -->
+    <!-- ============================================ -->
+    <div id="confirmModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 400px;">
+            <button onclick="closeConfirmModal()" class="modal-close"><i class="fa-solid fa-xmark"></i></button>
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-circle-exclamation text-red-500 text-3xl"></i>
+                </div>
+                <h3 class="font-serif text-xl font-bold text-black-premium mb-2" id="confirmModalTitle">¿Estás seguro?</h3>
+                <p class="text-gray-500 text-sm" id="confirmModalMessage">Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-4 py-3 rounded-full transition-all text-sm">
+                    <i class="fa-solid fa-xmark mr-1"></i> Cancelar
+                </button>
+                <button id="confirmModalConfirmBtn" class="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold px-4 py-3 rounded-full transition-all text-sm">
+                    <i class="fa-solid fa-check mr-1"></i> Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/perfil.js"></script>
+</body>
+</html>

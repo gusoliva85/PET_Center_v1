@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PET Center | Servicios Premium para Mascotas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+            colors: {
+                'champagne': '#F7E7CE',
+                'champagne-light': '#FCF5E8',
+                'gold': '#D4AF37',
+                'gold-dark': '#B4941F',
+                'black-premium': '#1A1A1A',
+                'gray-soft': '#F5F5F7',
+            },
+            fontFamily: {
+                'serif': ['"Playfair Display"', 'serif'],
+                'sans': ['"Lato"', 'sans-serif'],
+            },
+            boxShadow: {
+                'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+                'glow': '0 0 15px rgba(212, 175, 55, 0.3)',
+                'modal': '0 20px 60px rgba(0,0,0,0.3)',
+            },
+            backdropBlur: {
+                'xs': '2px',
+            }
+            }
+        }
+    }
+    </script>
+
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- Estilos globales --- */
+        .glass {
+            background: rgba(255, 255, 255, 0.75);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .transition-all-custom { transition: all 0.3s ease-in-out; }
+        #promos-carousel { scroll-behavior: smooth; overflow-x: auto; }
+
+        /* --- Modal Overlay y estilos --- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+        .modal-content {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: var(--tw-shadow-modal);
+            border: 1px solid rgba(255,255,255,0.5);
+            max-width: 440px;
+            width: 90%;
+            padding: 2rem;
+            position: relative;
+            transform: scale(0.95) translateY(10px);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1) translateY(0);
+        }
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #666;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .modal-close:hover { color: #000; }
+
+        /* --- Formularios --- */
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            transition: border 0.2s, box-shadow 0.2s;
+            background: white;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #D4AF37;
+            box-shadow: 0 0 0 3px rgba(212,175,55,0.15);
+        }
+        .btn-gold {
+            background: linear-gradient(135deg, #D4AF37, #B4941F);
+            color: white;
+            font-weight: 700;
+            padding: 0.75rem 2rem;
+            border-radius: 9999px;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-gold:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(212,175,55,0.4);
+        }
+        .btn-gold:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .error-msg {
+            color: #dc2626;
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+    </style>
+</head>
+
+
+<body class="bg-gray-soft font-sans text-black-premium antialiased">
+
+    <header class="fixed w-full z-50 top-0 transition-all duration-300" id="main-header">
+        <div class="glass shadow-glass">
+            <div class="container mx-auto px-3 md:px-4 py-3 flex justify-between items-center">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-paw text-gold text-2xl"></i>
+                    <h1 class="font-[Great_Vibes] text-4xl font-bold text-black-premium leading-none">PET Center</h1>
+                </div>
+                <nav class="hidden md:flex gap-8 items-center">
+                    <a href="#" class="text-black-premium hover:text-gold transition-colors font-medium">Inicio</a>
+                    <a href="#categorias" class="text-black-premium hover:text-gold transition-colors font-medium">Categorías</a>
+                    <a href="#empresas" class="text-black-premium hover:text-gold transition-colors font-medium">Empresas</a>
+                    <!-- Botón de usuario: cambia según login -->
+                    <button id="userBtn" onclick="openModal('login')" class="bg-gold hover:bg-gold-dark text-white px-6 py-2 rounded-full shadow-glow transition-all-custom text-sm font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-user"></i>
+                        <span id="userBtnText">Iniciar Sesión</span>
+                    </button>
+                </nav>
+                <!-- Versión mobile: mismo botón de usuario -->
+                <button id="userBtnMobile" onclick="openModal('login')" class="md:hidden text-black-premium text-2xl">
+                    <i class="fa-solid fa-user"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="h-16"></div>
+
+    <div id="authModal" class="modal-overlay">
+        <div class="modal-content">
+
+            <button onclick="closeModal()" class="modal-close" aria-label="Cerrar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div id="loginForm" class="transition-opacity duration-300">
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 bg-gold/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fa-solid fa-paw text-gold text-2xl"></i>
+                    </div>
+                    <h3 class="font-serif text-2xl font-bold text-black-premium">¡Bienvenido de vuelta!</h3>
+                    <p class="text-gray-500 text-sm mt-1">Ingresa con tu correo y contraseña</p>
+                </div>
+
+                <form id="loginFormElement" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Correo electrónico</label>
+                        <input type="email" id="loginEmail" required placeholder="tu@email.com" class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Contraseña</label>
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="form-input">
+                    </div>
+                    <p id="loginError" class="error-msg"></p>
+
+                    <button type="submit" class="btn-gold">
+                        <i class="fa-solid fa-right-to-bracket mr-2"></i> Iniciar Sesión
+                    </button>
+
+                    <div class="text-center mt-2">
+                        <a href="#" onclick="event.preventDefault(); switchToRecover()" class="text-sm text-gray-400 hover:text-gold transition-colors">
+                            ¿Olvidaste tu contraseña?
+                        </a>
+                    </div>
+
+                    <div class="text-center mt-4 pt-4 border-t border-gray-200">
+                        <p class="text-sm text-gray-500">
+                            ¿No tenés cuenta? 
+                            <a href="#" onclick="event.preventDefault(); switchToRegister()" class="text-gold font-bold hover:underline">Registrarme</a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+
+            <div id="recoverForm" class="hidden transition-opacity duration-300">
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 bg-gold/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fa-solid fa-key text-gold text-2xl"></i>
+                    </div>
+                    <h3 class="font-serif text-2xl font-bold text-black-premium">Recuperar contraseña</h3>
+                    <p class="text-gray-500 text-sm mt-1">Ingresá tu correo y te enviaremos una nueva contraseña</p>
+                </div>
+
+                <form id="recoverFormElement" onsubmit="handleRecoverPassword(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Correo electrónico</label>
+                        <input type="email" id="recoverEmail" required placeholder="tu@email.com" class="form-input">
+                    </div>
+                    <p id="recoverError" class="error-msg"></p>
+
+                    <button type="submit" class="btn-gold">
+                        <i class="fa-solid fa-paper-plane mr-2"></i> Enviar
+                    </button>
+
+                    <div class="text-center mt-4 pt-4 border-t border-gray-200">
+                        <p class="text-sm text-gray-500">
+                            ¿Recordaste tu contraseña? 
+                            <a href="#" onclick="event.preventDefault(); switchToLogin()" class="text-gold font-bold hover:underline">Iniciar Sesión</a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+
+            <div id="registerForm" class="hidden transition-opacity duration-300">
+
+                <div class="text-center mb-6">
+                    <div class="w-14 h-14 bg-gold/20 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fa-solid fa-user-plus text-gold text-2xl"></i>
+                    </div>
+                    <h3 class="font-serif text-2xl font-bold text-black-premium">Crear cuenta</h3>
+                    <p class="text-gray-500 text-sm mt-1">Completá los datos para registrarte</p>
+                </div>
+
+                <form id="registerFormElement" onsubmit="handleRegister(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Nombre a mostrar</label>
+                        <input type="text" id="regName" required placeholder="Ej: Juan Pérez" class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Correo electrónico</label>
+                        <input type="email" id="regEmail" required placeholder="tu@email.com" class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Contraseña</label>
+                        <input type="password" id="regPassword" required minlength="6" placeholder="Mín. 6 caracteres" class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Confirmar contraseña</label>
+                        <input type="password" id="regPassword2" required placeholder="Repetir contraseña" class="form-input">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-600 mb-1">Tipo de cuenta</label>
+                        <select id="regType" required class="form-input">
+                            <option value="" disabled selected>Seleccioná una opción</option>
+                            <option value="usuario">Usuario (dueño de mascota)</option>
+                            <option value="proveedor">Proveedor (empresa/servicio)</option>
+                        </select>
+                    </div>
+                    <p id="registerError" class="error-msg"></p>
+
+                    <button type="submit" class="btn-gold">
+                        <i class="fa-solid fa-user-check mr-2"></i> Crear cuenta
+                    </button>
+
+                    <div class="text-center mt-4 pt-4 border-t border-gray-200">
+                        <p class="text-sm text-gray-500">
+                            ¿Ya tenés cuenta? 
+                            <a href="#" onclick="event.preventDefault(); switchToLogin()" class="text-gold font-bold hover:underline">Iniciar Sesión</a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <section class="relative bg-gradient-to-b from-champagne-light to-white pt-12 pb-16 overflow-hidden">
+        <div class="absolute top-20 right-0 w-96 h-96 bg-gold opacity-10 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-0 left-0 w-72 h-72 bg-champagne opacity-30 rounded-full blur-3xl"></div>
+        <div class="container mx-auto px-3 md:px-4 relative z-10">
+            <div class="max-w-4xl mx-auto text-center">
+                <span class="text-gold font-bold tracking-widest uppercase text-xs mb-4 block">Calidad Superior</span>
+                <h2 class="font-serif text-4xl md:text-5xl font-bold text-black-premium mb-6 leading-tight">
+                    La mejor opción para <br>
+                    <span class="text-gold italic">tu amigo peludo</span>
+                </h2>
+                <p class="text-lg text-gray-600 mb-8 leading-relaxed">
+                    En PET Center unimos a las mejores empresas de servicios y productos para mascotas con dueños exigentes. 
+                    Encuentra veterinarios, peluquerías y tiendas de confianza en un solo lugar.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                    <button id="heroUserBtn" onclick="openModal('register')" class="bg-black-premium text-white px-8 py-4 rounded-full font-bold shadow-lg hover:bg-gray-800 transition-all-custom transform hover:-translate-y-1 flex items-center justify-center gap-2 w-full sm:w-auto">
+                        <i class="fa-solid fa-user"></i>
+                        Iniciar Sesión / Crear Usuario
+                    </button>
+                    <a href="#categorias" class="border-2 border-black-premium text-black-premium px-8 py-4 rounded-full font-bold hover:bg-black-premium hover:text-white transition-all-custom flex items-center justify-center w-full sm:w-auto">
+                        Ver Servicios
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sección de Promociones Destacadas con Carrusel -->
+    <section id="promociones" class="py-8 bg-white relative">
+        <div class="container mx-auto px-3 md:px-4">
+            <div class="flex justify-between items-end mb-6">
+                <div>
+                    <h3 class="font-serif text-2xl font-bold text-black-premium mb-1">Ofertas Exclusivas</h3>
+                    <p class="text-gray-500 text-sm">Descuentos especiales de nuestros socios</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="scrollPromos(-1)" class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-champagne transition-colors text-sm">
+                        <i class="fa-solid fa-chevron-left text-black-premium"></i>
+                    </button>
+                    <button onclick="scrollPromos(1)" class="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center hover:bg-champagne transition-colors text-sm">
+                        <i class="fa-solid fa-chevron-right text-black-premium"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Contenedor del Carrusel - AHORA CADA IMAGEN OCUPA EL 100% DEL VISIBLE -->
+            <div id="promos-carousel" class="flex overflow-x-auto hide-scrollbar pb-4 snap-x snap-mandatory">
+                <!-- Las promociones se cargan dinámicamente desde la BD -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Sección de Empresas Destacadas -->
+    <section id="empresas" class="py-10 bg-white relative">
+        <div class="container mx-auto px-3 md:px-4">
+            <div class="text-center mb-6">
+                <span class="text-gold font-bold uppercase tracking-wider text-xs mb-2 block">Nuestros Socios Preferidos</span>
+                <h3 class="font-serif text-3xl font-bold text-black-premium mb-4">Servicios Destacados</h3>
+                <div class="w-16 h-1 bg-gold mx-auto mb-6"></div>
+                
+                <!-- BUSCADOR -->
+                <div class="max-w-md mx-auto mb-4">
+                    <div class="relative">
+                        <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="searchInput" oninput="searchProviders(this.value)" placeholder="Buscá por nombre, servicio o categoría..." class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-full focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/20 bg-white text-sm shadow-sm">
+                    </div>
+                </div>
+
+                <!-- FILTROS AHORA AQUÍ DEBAJO DEL TÍTULO -->
+                <div class="flex flex-wrap justify-center gap-2 md:gap-3 mb-6">
+
+                    <!-- Filtro: Todos -->
+                    <button onclick="filterByCategory('todos')" class="filter-btn active flex items-center gap-2 bg-black-premium text-white px-3 py-2 rounded-full text-xs font-bold shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+                        <i class="fa-solid fa-layer-group"></i>
+                        <span>Todos</span>
+                    </button>
+                    <!-- Filtro: Veterinaria -->
+                    <button onclick="filterByCategory('veterinaria')" class="filter-btn flex items-center gap-2 bg-white border border-gray-200 text-gray-600 px-3 py-2 rounded-full text-xs font-bold hover:border-green-500 hover:text-green-600 transition-all transform hover:-translate-y-0.5 shadow-sm">
+                        <i class="fa-solid fa-stethoscope text-sm"></i>
+                        <span>Veterinaria</span>
+                    </button>
+                    <!-- Filtro: Servicios -->
+                    <button onclick="filterByCategory('servicios')" class="filter-btn flex items-center gap-2 bg-white border border-gray-200 text-gray-600 px-3 py-2 rounded-full text-xs font-bold hover:border-blue-500 hover:text-blue-600 transition-all transform hover:-translate-y-0.5 shadow-sm">
+                        <i class="fa-solid fa-scissors text-sm"></i>
+                        <span>Servicios</span>
+                    </button>
+                    <!-- Filtro: Productos -->
+                    <button onclick="filterByCategory('productos')" class="filter-btn flex items-center gap-2 bg-white border border-gray-200 text-gray-600 px-3 py-2 rounded-full text-xs font-bold hover:border-red-500 hover:text-red-600 transition-all transform hover:-translate-y-0.5 shadow-sm">
+                        <i class="fa-solid fa-bone text-sm"></i>
+                        <span>Productos</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid de Tarjetas (se carga dinámicamente desde la BD) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="empresas-grid">
+                <!-- Las tarjetas se cargan dinámicamente desde la BD -->
+            </div>
+            <!-- Botón Ver Todos -->
+            <div class="text-center mt-8">
+                <a href="#empresas" class="inline-flex items-center justify-center border-2 border-black-premium text-black-premium px-8 py-3 rounded-full font-bold hover:bg-black-premium hover:text-white transition-all-custom">
+                    Ver el total de empresas / servicios
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sección de Testimonios -->
+    <section id="testimonios" class="py-12 bg-gray-50">
+        <div class="container mx-auto px-3 md:px-4">
+            <div class="text-center mb-10">
+                <h3 class="font-serif text-2xl font-bold text-black-premium mb-2">Lo que dicen nuestros usuarios</h3>
+                <p class="text-gray-500 text-sm">Experiencias reales de la comunidad PetLove</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Testimonio 1 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex text-gold text-xs mb-3">
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="text-gray-600 text-sm italic mb-4">"Encontré a un veterinario de emergencia en minutos cuando mi perro se enfermó de noche. El servicio fue increíblemente rápido."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-xs font-bold text-gray-600">ML</div>
+                        <div>
+                            <p class="text-sm font-bold text-black-premium">María López</p>
+                            <p class="text-xs text-gray-400">Propia de Golden Retriever</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Testimonio 2 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex text-gold text-xs mb-3">
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <p class="text-gray-600 text-sm italic mb-4">"La app facilita muchísimo agendar la peluquería. Mi bulldog siempre sale feliz y la limpieza de los locales es impecable."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-xs font-bold text-gray-600">JP</div>
+                        <div>
+                            <p class="text-sm font-bold text-black-premium">Juan Pérez</p>
+                            <p class="text-xs text-gray-400">Propio de Bulldog Francés</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Testimonio 3 -->
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                    <div class="flex text-gold text-xs mb-3">
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star-half-stroke"></i>
+                    </div>
+                    <p class="text-gray-600 text-sm italic mb-4">"Excelente catálogo de alimentos premium. Los descuentos de los socios valen la pena totalmente."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-xs font-bold text-gray-600">CR</div>
+                        <div>
+                            <p class="text-sm font-bold text-black-premium">Carla Ruiz</p>
+                            <p class="text-xs text-gray-400">Propia de Gata Siamesa</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sección Newsletter / CTA Final -->
+    <section id="newsletter" class="py-12 bg-black-premium text-white relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+            <svg width="100%" height="100%">
+                <pattern id="paw-ctx" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <circle cx="20" cy="20" r="2" fill="white"/>
+                </pattern>
+                <rect x="0" y="0" width="100%" height="100%" fill="url(#paw-ctx)" />
+            </svg>
+        </div>
+        <div class="container mx-auto px-3 md:px-4 relative z-10 text-center">
+            <h2 class="font-serif text-2xl md:text-3xl font-bold mb-4">Únete al club más exclusivo</h2>
+            <p class="text-gray-300 text-sm mb-8 max-w-lg mx-auto">Recibe ofertas exclusivas, tips de cuidado y novedades de nuestros socios premium directamente en tu correo.</p>
+            <form class="flex flex-col sm:flex-row justify-center gap-3 max-w-md mx-auto">
+                <input type="email" placeholder="tu@email.com" class="px-4 py-3 rounded-lg text-black-premium focus:outline-none focus:ring-2 focus:ring-gold w-full text-sm">
+                <button type="submit" class="bg-gold text-black-premium font-bold px-6 py-3 rounded-lg hover:bg-white transition-colors text-sm whitespace-nowrap">
+                    Suscribirme
+                </button>
+            </form>
+            <p class="text-gray-500 text-xs mt-4">Sin spam. Cancela cuando quieras.</p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-black-premium border-t border-gray-800 py-8">
+        <div class="container mx-auto px-3 md:px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-paw text-gold text-xl"></i>
+                    <span class="font-bold text-white text-lg">PET Center</span>
+                </div>
+                <p class="text-gray-400 text-xs text-center md:text-left">
+                    &copy; 2026 PET Center. Todos los derechos reservados.
+                </p>
+                <div class="flex gap-4 text-gray-400">
+                    <a href="#" class="hover:text-gold transition-colors"><i class="fa-brands fa-facebook"></i></a>
+                    <a href="#" class="hover:text-gold transition-colors"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" class="hover:text-gold transition-colors"><i class="fa-brands fa-whatsapp"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+    
+</body>
+</html>
